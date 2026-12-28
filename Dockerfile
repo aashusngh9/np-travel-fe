@@ -1,30 +1,10 @@
-FROM node:18-alpine as build
-
+# Tests the website and builds its static files into /app/dist.
+# The image that runs on the server is docker/Dockerfile; deploy/release.sh in the API repo
+# builds both. They are separate so this one can use the build machine's own architecture.
+ARG NODE=node:22-slim
+FROM ${NODE}
 WORKDIR /app
-
-COPY package*.json ./
-
-RUN npm install
-
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
 COPY . .
-
-ARG REACT_APP_API_BASE_URL
-ENV REACT_APP_API_BASE_URL=$REACT_APP_API_BASE_URL
-
-RUN npm run build
-
-# Stage 2: NGINX runtime
-# Certs are NOT baked into the image — they are mounted at runtime from
-# /etc/letsencrypt on the host (managed by certbot).
-FROM nginx:alpine
-
-# Copy custom NGINX configuration
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-
-# Copy build output from the previous stage
-COPY --from=build /app/build /usr/share/nginx/html
-
-EXPOSE 80
-EXPOSE 443
-
-CMD ["nginx", "-g", "daemon off;"]
+RUN npm test && npm run build

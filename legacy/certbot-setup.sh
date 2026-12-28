@@ -1,4 +1,7 @@
 #!/bin/bash
+# Superseded by deploy/release.sh and deploy/install.sh in the airfare-app repo (see its docs/deploy.md).
+# Kept for reference: it targets the old EC2 setup and does not work with the current images.
+echo "This script is superseded. Use deploy/release.sh in the airfare-app repo." >&2; exit 1
 # Run this ONCE on the EC2 instance to obtain a Let's Encrypt certificate
 # for farecompare.site and configure automatic renewal.
 #
@@ -53,6 +56,7 @@ EOF
 sudo tee /etc/letsencrypt/renewal-hooks/post/start-airfare.sh > /dev/null <<'EOF'
 #!/bin/bash
 docker start airfare-fe 2>/dev/null || true
+docker restart np_travel 2>/dev/null || true
 EOF
 
 sudo chmod +x /etc/letsencrypt/renewal-hooks/pre/stop-airfare.sh

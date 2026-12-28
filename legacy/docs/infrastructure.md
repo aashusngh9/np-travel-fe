@@ -1,5 +1,7 @@
 # Infrastructure & Deployment Guide
 
+> **Out of date.** Describes the old EC2 server. For the current setup see `docs/deploy.md` in the airfare-app repo.
+
 ## Overview
 
 ```

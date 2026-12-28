@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FareCompare — Design Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ── Reset & tokens ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #06091a;
+      --surface:      #0d1530;
+      --glass-bg:     rgba(9, 14, 36, 0.72);
+      --glass-border: rgba(99, 149, 255, 0.14);
+      --blue:         #3b82f6;
+      --blue-dim:     #2563eb;
+      --blue-bright:  #60a5fa;
+      --indigo:       #818cf8;
+      --amber:        #f59e0b;
+      --amber-light:  #fbbf24;
+      --green:        #10b981;
+      --red:          #ef4444;
+      --text:         #f1f5f9;
+      --text-2:       #94a3b8;
+      --text-3:       #475569;
+      --white:        #ffffff;
+      --card-bg:      #ffffff;
+      --card-border:  #e8edf5;
+      --card-shadow:  0 2px 16px rgba(0,0,0,0.07), 0 1px 3px rgba(0,0,0,0.04);
+      --card-hover:   0 8px 40px rgba(0,0,0,0.13), 0 2px 8px rgba(0,0,0,0.06);
+      --font-head:    'Syne', sans-serif;
+      --font-body:    'DM Sans', sans-serif;
+      --font-mono:    'JetBrains Mono', monospace;
+      --r-sm:         8px;
+      --r-md:         12px;
+      --r-lg:         16px;
+      --r-xl:         20px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Navigation ─────────────────────────────────────────── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      padding: 18px 48px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: linear-gradient(to bottom, rgba(6,9,26,0.85) 0%, transparent 100%);
+    }
+
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--text);
+    }
+
+    .nav-mark {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, var(--blue-dim), var(--indigo));
+      border-radius: var(--r-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 19px; line-height: 1;
+    }
+
+    .nav-name {
+      font-family: var(--font-head);
+      font-size: 17px; font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .nav-name span { color: var(--blue-bright); }
+
+    .nav-right {
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    .nav-link {
+      color: var(--text-2); text-decoration: none;
+      font-size: 14px; font-weight: 500;
+      padding: 8px 14px; border-radius: var(--r-sm);
+      transition: all 0.18s;
+    }
+    .nav-link:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+
+    .nav-signin {
+      background: rgba(59,130,246,0.12);
+      border: 1px solid rgba(59,130,246,0.25);
+      color: var(--blue-bright);
+      text-decoration: none; font-size: 13px; font-weight: 600;
+      padding: 8px 18px; border-radius: var(--r-sm);
+      transition: all 0.18s;
+    }
+    .nav-signin:hover { background: rgba(59,130,246,0.22); border-color: rgba(59,130,246,0.45); }
+
+    /* ── Hero ────────────────────────────────────────────────── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 100px 24px 72px;
+      overflow: hidden;
+    }
+
+    /* star field */
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        radial-gradient(1px 1px at 12%  8%,  rgba(255,255,255,0.55) 0%, transparent 100%),
+        radial-gradient(1px 1px at 82% 14%,  rgba(255,255,255,0.40) 0%, transparent 100%),
+        radial-gradient(1px 1px at 35% 22%,  rgba(255,255,255,0.30) 0%, transparent 100%),
+        radial-gradient(1px 1px at 67% 38%,  rgba(255,255,255,0.45) 0%, transparent 100%),
+        radial-gradient(1px 1px at  8% 48%,  rgba(255,255,255,0.25) 0%, transparent 100%),
+        radial-gradient(2px 2px at 92% 55%,  rgba(255,255,255,0.18) 0%, transparent 100%),
+        radial-gradient(1px 1px at 48%  5%,  rgba(255,255,255,0.50) 0%, transparent 100%),
+        radial-gradient(1px 1px at 23% 75%,  rgba(255,255,255,0.20) 0%, transparent 100%),
+        radial-gradient(1px 1px at 74% 68%,  rgba(255,255,255,0.30) 0%, transparent 100%),
+        radial-gradient(1px 1px at 58% 88%,  rgba(255,255,255,0.22) 0%, transparent 100%),
+        radial-gradient(1px 1px at  3% 90%,  rgba(255,255,255,0.28) 0%, transparent 100%),
+        radial-gradient(1px 1px at 88% 82%,  rgba(255,255,255,0.18) 0%, transparent 100%),
+        radial-gradient(2px 2px at 41% 52%,  rgba(255,255,255,0.12) 0%, transparent 100%),
+        radial-gradient(1px 1px at 19% 35%,  rgba(255,255,255,0.35) 0%, transparent 100%),
+        radial-gradient(1px 1px at 77% 28%,  rgba(255,255,255,0.28) 0%, transparent 100%);
+      pointer-events: none;
+    }
+
+    /* aurora blobs */
+    .aurora { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+
+    .ab {
+      position: absolute; border-radius: 50%;
+      filter: blur(88px);
+      animation: drift 22s ease-in-out infinite;
+    }
+    .ab-1 {
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(29,78,216,0.45), transparent 65%);
+      top: -220px; left: -140px;
+    }
+    .ab-2 {
+      width: 520px; height: 520px;
+      background: radial-gradient(circle, rgba(79,70,229,0.35), transparent 65%);
+      top: 15%; right: -120px;
+      animation-delay: -8s;
+    }
+    .ab-3 {
+      width: 420px; height: 420px;
+      background: radial-gradient(circle, rgba(3,105,161,0.28), transparent 65%);
+      bottom: 0; left: 28%;
+      animation-delay: -16s;
+    }
+
+    @keyframes drift {
+      0%,100% { transform: translate(0,0) scale(1); }
+      33%      { transform: translate(28px,-22px) scale(1.06); }
+      66%      { transform: translate(-18px,26px) scale(0.94); }
+    }
+
+    /* hero content */
+    .hero-inner {
+      position: relative; z-index: 10;
+      width: 100%; max-width: 1160px;
+      display: flex; flex-direction: column; align-items: center; gap: 44px;
+      animation: fadeUp 0.7s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-text { text-align: center; }
+
+    .hero-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(59,130,246,0.10);
+      border: 1px solid rgba(59,130,246,0.20);
+      color: var(--blue-bright);
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.09em; text-transform: uppercase;
+      padding: 5px 14px; border-radius: 100px;
+      margin-bottom: 26px;
+    }
+
+    .hero-pill-dot {
+      width: 6px; height: 6px;
+      background: var(--blue); border-radius: 50%;
+      animation: blink 2.2s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: 0.4; transform: scale(0.75); }
+    }
+
+    .hero-title {
+      font-family: var(--font-head);
+      font-size: clamp(44px, 6.5vw, 80px);
+      font-weight: 800;
+      line-height: 1.0;
+      letter-spacing: -0.035em;
+      color: var(--text);
+      margin-bottom: 18px;
+    }
+
+    .hero-title .italic-word {
+      font-family: 'DM Sans', sans-serif;
+      font-style: italic;
+      font-weight: 300;
+      background: linear-gradient(120deg, #60a5fa 0%, #818cf8 50%, #38bdf8 100%);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+    }
+
+    .hero-sub {
+      font-size: 16px; color: var(--text-2);
+      font-weight: 400; letter-spacing: 0.01em;
+    }
+
+    /* ── Search panel ────────────────────────────────────────── */
+    .search-panel {
+      width: 100%;
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--r-xl);
+      padding: 26px 30px 28px;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.025),
+        0 28px 64px rgba(0,0,0,0.45),
+        inset 0 1px 0 rgba(255,255,255,0.055);
+      animation: fadeUp 0.7s 0.12s ease both;
+    }
+
+    /* trip type row */
+    .trip-row {
+      display: flex; align-items: center;
+      gap: 2px; margin-bottom: 22px;
+    }
+
+    .trip-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--text-3);
+      font-family: var(--font-body);
+      font-size: 13px; font-weight: 500;
+      padding: 6px 15px; border-radius: var(--r-sm);
+      transition: all 0.18s; position: relative;
+    }
+    .trip-btn:hover { color: var(--text-2); background: rgba(255,255,255,0.04); }
+    .trip-btn.active {
+      color: var(--text);
+      background: rgba(255,255,255,0.07);
+    }
+    .trip-btn.active::after {
+      content: '';
+      position: absolute; bottom: -1px; left: 50%;
+      transform: translateX(-50%);
+      width: 18px; height: 2px;
+      background: var(--blue); border-radius: 1px;
+    }
+
+    /* search input row */
+    .search-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 150px 150px 120px auto;
+      gap: 10px; align-items: end;
+    }
+
+    .sf {
+      display: flex; flex-direction: column; gap: 6px;
+    }
+
+    .sf-label {
+      font-size: 10px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.07em;
+      color: var(--text-3);
+      padding-left: 2px;
+    }
+
+    .sf-box {
+      background: rgba(255,255,255,0.038);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--r-md);
+      padding: 11px 14px;
+      min-height: 50px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+      cursor: text; transition: all 0.18s;
+    }
+    .sf-box:hover  { border-color: rgba(255,255,255,0.14); background: rgba(255,255,255,0.055); }
+    .sf-box:focus-within {
+      border-color: rgba(59,130,246,0.55);
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.10);
+      background: rgba(255,255,255,0.055);
+    }
+
+    .sf-box input,
+    .sf-box select {
+      background: none; border: none; outline: none;
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 14px; font-weight: 500;
+      flex: 1; min-width: 60px;
+    }
+    .sf-box input::placeholder { color: var(--text-3); font-weight: 400; }
+
+    .sf-box.mono-val input,
+    .sf-box.mono-val select {
+      font-family: var(--font-mono);
+      font-size: 13px; font-weight: 600;
+      min-width: unset; width: 100%;
+    }
+
+    .sf-box select { appearance: none; cursor: pointer; }
+    .sf-box select option { background: #1a2545; color: var(--text); }
+
+    /* tags */
+    .tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(59,130,246,0.14);
+      border: 1px solid rgba(59,130,246,0.22);
+      color: var(--blue-bright);
+      font-family: var(--font-mono);
+      font-size: 11px; font-weight: 600;
+      padding: 3px 8px 3px 10px; border-radius: 100px;
+      letter-spacing: 0.04em; white-space: nowrap;
+    }
+
+    .tag-x {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 13px; height: 13px;
+      background: rgba(59,130,246,0.28); color: var(--blue-bright);
+      border-radius: 50%; font-size: 8px; cursor: pointer;
+      transition: all 0.14s; line-height: 1;
+    }
+    .tag-x:hover { background: rgba(239,68,68,0.28); color: #fca5a5; }
+
+    /* search button */
+    .search-btn {
+      height: 50px; padding: 0 26px;
+      background: linear-gradient(135deg, var(--blue-dim), var(--blue));
+      border: none; border-radius: var(--r-md);
+      color: #fff;
+      font-family: var(--font-body); font-size: 14px; font-weight: 700;
+      display: flex; align-items: center; gap: 8px;
+      cursor: pointer; white-space: nowrap;
+      box-shadow: 0 4px 18px rgba(37,99,235,0.40);
+      transition: all 0.18s;
+    }
+    .search-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 28px rgba(37,99,235,0.52);
+      background: linear-gradient(135deg, #1d4ed8, var(--blue-dim));
+    }
+    .search-btn:active { transform: translateY(0); }
+
+    /* nights row */
+    .nights-row {
+      display: none; margin-top: 18px;
+    }
+    .nights-row.visible { display: flex; align-items: flex-end; gap: 16px; }
+
+    /* hero stats strip */
+    .hero-stats {
+      display: flex; align-items: center; gap: 40px;
+      animation: fadeUp 0.7s 0.28s ease both;
+    }
+
+    .stat { text-align: center; }
+
+    .stat-num {
+      font-family: var(--font-mono);
+      font-size: 18px; font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-label { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+    .stat-divider {
+      width: 1px; height: 32px;
+      background: rgba(255,255,255,0.08);
+    }
+
+    /* ── Proto bar ───────────────────────────────────────────── */
+    .proto-bar {
+      position: sticky; top: 0; z-index: 150;
+      background: rgba(6,9,26,0.94);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      padding: 9px 28px;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .proto-lbl {
+      font-size: 10px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.09em;
+      color: var(--text-3); margin-right: 6px;
+    }
+
+    .proto-btn {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.09);
+      color: var(--text-2);
+      font-family: var(--font-body); font-size: 12px; font-weight: 600;
+      padding: 5px 14px; border-radius: 7px;
+      cursor: pointer; transition: all 0.16s;
+    }
+    .proto-btn:hover, .proto-btn.on {
+      background: rgba(59,130,246,0.14);
+      border-color: rgba(59,130,246,0.28);
+      color: var(--blue-bright);
+    }
+
+    /* ── Results section ─────────────────────────────────────── */
+    .results-wrap {
+      max-width: 1160px; margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    .results-hd {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap; margin-bottom: 24px;
+    }
+
+    .results-title {
+      font-family: var(--font-head);
+      font-size: 21px; font-weight: 700;
+      color: var(--text);
+    }
+
+    .results-sub { font-size: 13px; color: var(--text-2); margin-top: 3px; }
+
+    .sort-tabs {
+      display: flex;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 10px; padding: 3px; gap: 2px;
+    }
+
+    .sort-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--text-2);
+      font-family: var(--font-body); font-size: 13px; font-weight: 500;
+      padding: 6px 16px; border-radius: 7px;
+      transition: all 0.16s;
+    }
+    .sort-btn.on { background: rgba(255,255,255,0.08); color: var(--text); }
+
+    .results-list { display: flex; flex-direction: column; gap: 10px; }
+
+    /* ── Flight card ─────────────────────────────────────────── */
+    .flight-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--r-lg);
+      overflow: hidden;
+      box-shadow: var(--card-shadow);
+      transition: box-shadow 0.2s, transform 0.2s;
+    }
+    .flight-card:hover {
+      box-shadow: var(--card-hover);
+      transform: translateY(-1px);
+    }
+
+    /* best-value left accent */
+    .flight-card.best { border-left: 3px solid var(--green); }
+
+    .card-main {
+      display: grid;
+      grid-template-columns: 152px 1fr 200px 36px;
+      align-items: center; gap: 20px;
+      padding: 22px 24px;
+      cursor: pointer; position: relative;
+    }
+
+    /* ── Airline column ── */
+    .airline-col { display: flex; flex-direction: column; gap: 9px; }
+
+    .airline-badge {
+      width: 44px; height: 44px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+      color: #fff; letter-spacing: 0.04em;
+    }
+
+    .airline-nm {
+      font-size: 13px; font-weight: 600; color: #1e293b;
+      line-height: 1.3;
+    }
+
+    .badge-best {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #d1fae5; color: #065f46;
+      font-size: 10px; font-weight: 700;
+      padding: 2px 8px; border-radius: 100px;
+      letter-spacing: 0.03em; width: fit-content;
+    }
+
+    /* ── Route timeline ── */
+    .route-tl {
+      display: flex; align-items: center; gap: 14px;
+    }
+
+    .tl-end { display: flex; flex-direction: column; gap: 2px; }
+    .tl-end.right { text-align: right; }
+
+    .tl-time {
+      font-family: var(--font-mono);
+      font-size: 22px; font-weight: 600;
+      color: #0f172a; letter-spacing: -0.04em; line-height: 1;
+    }
+
+    .tl-code {
+      font-family: var(--font-mono);
+      font-size: 10px; font-weight: 600;
+      color: #64748b; letter-spacing: 0.09em; text-transform: uppercase;
+    }
+
+    .tl-city { font-size: 11px; color: #94a3b8; margin-top: 1px; }
+
+    /* connector */
+    .tl-connector {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px;
+    }
+
+    .tl-track {
+      width: 100%; position: relative;
+      height: 2px; background: #e2e8f0;
+    }
+
+    .tl-track::before, .tl-track::after {
+      content: ''; position: absolute; top: 50%; transform: translateY(-50%);
+      width: 7px; height: 7px;
+      border: 1.5px solid #94a3b8; border-radius: 50%; background: #fff;
+    }
+    .tl-track::before { left: -3px; }
+    .tl-track::after  { right: -3px; }
+
+    .tl-plane {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 13px; color: var(--blue); line-height: 1;
+    }
+
+    .tl-stop-dot {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      width: 7px; height: 7px;
+      border: 2px solid var(--amber); background: #fff; border-radius: 50%;
+    }
+
+    .tl-dur { font-size: 11px; color: #64748b; font-weight: 500; white-space: nowrap; }
+
+    .stop-pill {
+      display: inline-block; padding: 2px 9px; border-radius: 100px;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.02em;
+      background: #fef3c7; color: #b45309;
+    }
+    .stop-pill.direct { background: #d1fae5; color: #065f46; }
+
+    /* ── Price column ── */
+    .price-col {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+    }
+
+    .price-num {
+      font-family: var(--font-mono);
+      font-size: 25px; font-weight: 700;
+      color: #0f172a; letter-spacing: -0.04em; line-height: 1;
+    }
+
+    .price-cur { color: var(--amber); font-size: 16px; }
+
+    .price-pp { font-size: 11px; color: #94a3b8; margin-top: -7px; text-align: right; }
+
+    .book-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: linear-gradient(135deg, var(--blue-dim), var(--blue));
+      color: #fff; text-decoration: none;
+      font-size: 13px; font-weight: 700;
+      padding: 9px 18px; border-radius: var(--r-sm);
+      box-shadow: 0 2px 10px rgba(37,99,235,0.30);
+      transition: all 0.18s; white-space: nowrap;
+    }
+    .book-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 18px rgba(37,99,235,0.42);
+    }
+
+    /* ── Expand chevron ── */
+    .expand-col {
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .expand-chevron {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #f1f5f9; border: 1px solid #e2e8f0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; color: #64748b;
+      transition: all 0.22s; cursor: pointer;
+    }
+    .flight-card.open .expand-chevron { background: #dbeafe; border-color: #bfdbfe; color: var(--blue); transform: rotate(180deg); }
+
+    /* ── Card details ── */
+    .card-details {
+      display: none;
+      border-top: 1px solid #f1f5f9;
+      background: #fafbff;
+      padding: 22px 24px;
+      animation: slideIn 0.22s ease;
+    }
+    .flight-card.open .card-details { display: block; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .leg-block { margin-bottom: 20px; }
+    .leg-block:last-child { margin-bottom: 0; }
+
+    .leg-hd {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.07em;
+      padding-bottom: 10px; margin-bottom: 2px;
+      border-bottom: 1px solid #e8edf5;
+    }
+    .leg-hd.out { color: #2563eb; }
+    .leg-hd.ret { color: #d97706; }
+
+    .leg-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+    }
+    .out .leg-dot { background: #2563eb; }
+    .ret .leg-dot { background: #d97706; }
+
+    .leg-item {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center; gap: 20px;
+      padding: 11px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .leg-item:last-child { border-bottom: none; }
+
+    .leg-info { display: flex; flex-direction: column; gap: 2px; }
+
+    .leg-cities {
+      font-size: 14px; font-weight: 600; color: #1e293b;
+    }
+
+    .leg-airline { font-size: 12px; color: #64748b; }
+
+    .leg-times {
+      font-family: var(--font-mono);
+      font-size: 13px; font-weight: 600; color: #334155;
+      white-space: nowrap;
+    }
+
+    .leg-dur { font-size: 11px; color: #94a3b8; white-space: nowrap; }
+
+    /* ── Skeleton ────────────────────────────────────────────── */
+    .skel-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .skel-card {
+      background: #fff; border-radius: var(--r-lg);
+      border: 1px solid var(--card-border);
+      padding: 22px 24px;
+      display: grid;
+      grid-template-columns: 152px 1fr 200px;
+      gap: 20px; align-items: center;
+    }
+
+    .sk {
+      border-radius: 6px;
+      background: linear-gradient(90deg, #f1f5f9 25%, #e8edf5 50%, #f1f5f9 75%);
+      background-size: 300% 100%;
+      animation: shimmer 1.7s ease-in-out infinite;
+    }
+    .sk-circle { border-radius: 10px; }
+
+    @keyframes shimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* ── Empty state ─────────────────────────────────────────── */
+    .empty {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 80px 24px; gap: 14px; text-align: center;
+    }
+
+    .empty-icon { opacity: 0.18; }
+
+    .empty-title {
+      font-family: var(--font-head);
+      font-size: 17px; font-weight: 700; color: var(--text-2);
+    }
+
+    .empty-body { font-size: 14px; color: var(--text-3); max-width: 280px; line-height: 1.6; }
+
+    .empty-retry {
+      margin-top: 8px;
+      background: rgba(59,130,246,0.12);
+      border: 1px solid rgba(59,130,246,0.22);
+      color: var(--blue-bright);
+      font-family: var(--font-body); font-size: 13px; font-weight: 600;
+      padding: 9px 22px; border-radius: var(--r-sm); cursor: pointer;
+      transition: all 0.18s;
+    }
+    .empty-retry:hover { background: rgba(59,130,246,0.22); }
+
+    /* ── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 1000px) {
+      .search-row {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: repeat(3, auto);
+      }
+      .search-row > *:last-child { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 700px) {
+      nav { padding: 14px 20px; }
+      .nav-right .nav-link { display: none; }
+      .hero { padding: 80px 16px 44px; }
+      .search-row { grid-template-columns: 1fr; }
+      .search-btn { width: 100%; justify-content: center; }
+      .card-main { grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 14px; padding: 16px; }
+      .airline-col { flex-direction: row; align-items: center; }
+      .route-tl { grid-column: 1 / -1; }
+      .price-col { align-items: flex-start; flex-direction: row; align-items: center; gap: 12px; }
+      .expand-col { grid-row: 1; grid-column: 2; align-self: start; }
+      .hero-stats { gap: 20px; }
+      .stat-divider { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ─── Navigation ──────────────────────────────────────────── -->
+<nav>
+  <a href="#" class="nav-brand">
+    <div class="nav-mark">✈</div>
+    <span class="nav-name">Fare<span>Compare</span></span>
+  </a>
+  <div class="nav-right">
+    <a href="#" class="nav-link">Deals</a>
+    <a href="#" class="nav-link">Explore</a>
+    <a href="#" class="nav-signin">Sign in</a>
+  </div>
+</nav>
+
+<!-- ─── Hero ────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="aurora">
+    <div class="ab ab-1"></div>
+    <div class="ab ab-2"></div>
+    <div class="ab ab-3"></div>
+  </div>
+
+  <div class="hero-inner">
+
+    <div class="hero-text">
+      <div class="hero-pill">
+        <div class="hero-pill-dot"></div>
+        500+ airlines · Real-time prices
+      </div>
+      <h1 class="hero-title">
+        Search every fare.<br>
+        Book the <span class="italic-word">perfect&nbsp;flight.</span>
+      </h1>
+      <p class="hero-sub">Compare prices across hundreds of airlines. No markups, no surprises.</p>
+    </div>
+
+    <!-- Search panel -->
+    <div class="search-panel" id="searchPanel">
+
+      <div class="trip-row">
+        <button class="trip-btn active" data-trip="one-way">One Way</button>
+        <button class="trip-btn" data-trip="return">Return</button>
+      </div>
+
+      <div class="search-row">
+
+        <!-- Origins -->
+        <div class="sf">
+          <div class="sf-label">From</div>
+          <div class="sf-box" onclick="this.querySelector('input').focus()">
+            <span class="tag">LHR <span class="tag-x" onclick="removeTag(event,this)">×</span></span>
+            <span class="tag">LGW <span class="tag-x" onclick="removeTag(event,this)">×</span></span>
+            <input placeholder="+ Add airport" />
+          </div>
+        </div>
+
+        <!-- Destinations -->
+        <div class="sf">
+          <div class="sf-label">To</div>
+          <div class="sf-box" onclick="this.querySelector('input').focus()">
+            <span class="tag">NYC <span class="tag-x" onclick="removeTag(event,this)">×</span></span>
+            <input placeholder="+ Add city or airport" />
+          </div>
+        </div>
+
+        <!-- Depart -->
+        <div class="sf">
+          <div class="sf-label">Depart</div>
+          <div class="sf-box mono-val"><input type="date" value="2026-06-15" /></div>
+        </div>
+
+        <!-- Return -->
+        <div class="sf" id="returnField">
+          <div class="sf-label">Return</div>
+          <div class="sf-box mono-val"><input type="date" value="2026-06-22" /></div>
+        </div>
+
+        <!-- Max stops -->
+        <div class="sf">
+          <div class="sf-label">Max stops</div>
+          <div class="sf-box mono-val">
+            <select>
+              <option>Any</option>
+              <option>Direct</option>
+              <option>1 stop</option>
+              <option>2 stops</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Search button -->
+        <div>
+          <button class="search-btn" onclick="doSearch()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+            Search
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Nights row (return only) -->
+      <div class="nights-row" id="nightsRow">
+        <div class="sf" style="max-width:190px">
+          <div class="sf-label">Nights at destination</div>
+          <div class="sf-box mono-val"><input type="number" value="7" min="1" /></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Stats strip -->
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-num">500+</div>
+        <div class="stat-label">Airlines</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <div class="stat-num">180</div>
+        <div class="stat-label">Countries</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <div class="stat-num">Real-time</div>
+        <div class="stat-label">Live pricing</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <div class="stat-num">₹0</div>
+        <div class="stat-label">Hidden fees</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ─── Proto controls ───────────────────────────────────────── -->
+<div class="proto-bar">
+  <span class="proto-lbl">Prototype state:</span>
+  <button class="proto-btn on" onclick="switchState('results',this)">Results</button>
+  <button class="proto-btn"    onclick="switchState('loading',this)">Loading</button>
+  <button class="proto-btn"    onclick="switchState('empty',this)">Empty</button>
+</div>
+
+<!-- ─── Results ─────────────────────────────────────────────── -->
+<div class="results-wrap">
+
+  <!-- RESULTS STATE -->
+  <div id="state-results">
+
+    <div class="results-hd">
+      <div>
+        <div class="results-title">47 flights found</div>
+        <div class="results-sub">LHR, LGW → New York · 15 Jun – 22 Jun · 1 adult</div>
+      </div>
+      <div class="sort-tabs">
+        <button class="sort-btn on">Best</button>
+        <button class="sort-btn">Cheapest</button>
+        <button class="sort-btn">Fastest</button>
+      </div>
+    </div>
+
+    <div class="results-list">
+
+      <!-- ── Card 1: Air India · Non-stop · OPEN ── -->
+      <div class="flight-card open" id="c1">
+        <div class="card-main" onclick="toggle('c1')">
+
+          <div class="airline-col">
+            <div class="airline-badge" style="background:linear-gradient(135deg,#b91c1c,#dc2626)">AI</div>
+            <div class="airline-nm">Air India</div>
+          </div>
+
+          <div class="route-tl">
+            <div class="tl-end">
+              <div class="tl-time">09:00</div>
+              <div class="tl-code">LHR</div>
+              <div class="tl-city">London</div>
+            </div>
+            <div class="tl-connector">
+              <div class="tl-track">
+                <span class="tl-plane">✈</span>
+              </div>
+              <div class="tl-dur">8h 30m</div>
+              <span class="stop-pill direct">Non-stop</span>
+            </div>
+            <div class="tl-end right">
+              <div class="tl-time">14:30</div>
+              <div class="tl-code">JFK</div>
+              <div class="tl-city">New York</div>
+            </div>
+          </div>
+
+          <div class="price-col">
+            <div>
+              <div class="price-num"><span class="price-cur">₹</span>45,200</div>
+              <div class="price-pp">per person</div>
+            </div>
+            <a href="#" class="book-btn" onclick="return false">Book Now →</a>
+          </div>
+
+          <div class="expand-col">
+            <div class="expand-chevron">▾</div>
+          </div>
+        </div>
+
+        <div class="card-details">
+          <div class="leg-block">
+            <div class="leg-hd out"><div class="leg-dot"></div> Outbound · 15 Jun 2026</div>
+            <div class="leg-item">
+              <div class="leg-info">
+                <div class="leg-cities">London Heathrow → New York JFK</div>
+                <div class="leg-airline">Air India · AI 101</div>
+              </div>
+              <div class="leg-times">09:00 – 14:30</div>
+              <div class="leg-dur">8h 30m</div>
+            </div>
+          </div>
+          <div class="leg-block">
+            <div class="leg-hd ret"><div class="leg-dot"></div> Return · 22 Jun 2026</div>
+            <div class="leg-item">
+              <div class="leg-info">
+                <div class="leg-cities">New York JFK → London Heathrow</div>
+                <div class="leg-airline">Air India · AI 102</div>
+              </div>
+              <div class="leg-times">20:00 – 08:00+1</div>
+              <div class="leg-dur">7h 00m</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Card 2: British Airways · 1 stop · Best Value ── -->
+      <div class="flight-card best" id="c2">
+        <div class="card-main" onclick="toggle('c2')">
+
+          <div class="airline-col">
+            <div class="airline-badge" style="background:linear-gradient(135deg,#1e3a8a,#2563eb)">BA</div>
+            <div class="airline-nm">British Airways</div>
+            <div class="badge-best">
+              <svg width="8" height="8" viewBox="0 0 10 10" fill="#065f46"><polygon points="5,1 6.5,4 10,4.2 7.5,6.5 8.3,10 5,8 1.7,10 2.5,6.5 0,4.2 3.5,4"/></svg>
+              Best value
+            </div>
+          </div>
+
+          <div class="route-tl">
+            <div class="tl-end">
+              <div class="tl-time">07:15</div>
+              <div class="tl-code">LGW</div>
+              <div class="tl-city">London</div>
+            </div>
+            <div class="tl-connector">
+              <div class="tl-track">
+                <div class="tl-stop-dot" style="left:46%"></div>
+                <span class="tl-plane" style="left:22%">✈</span>
+              </div>
+              <div class="tl-dur">13h 45m</div>
+              <span class="stop-pill">1 stop · DXB</span>
+            </div>
+            <div class="tl-end right">
+              <div class="tl-time">21:00</div>
+              <div class="tl-code">EWR</div>
+              <div class="tl-city">New York</div>
+            </div>
+          </div>
+
+          <div class="price-col">
+            <div>
+              <div class="price-num"><span class="price-cur">₹</span>38,900</div>
+              <div class="price-pp">per person</div>
+            </div>
+            <a href="#" class="book-btn" onclick="return false">Book Now →</a>
+          </div>
+
+          <div class="expand-col">
+            <div class="expand-chevron">▾</div>
+          </div>
+        </div>
+
+        <div class="card-details">
+          <div class="leg-block">
+            <div class="leg-hd out"><div class="leg-dot"></div> Outbound · 15 Jun 2026 · 1 stop</div>
+            <div class="leg-item">
+              <div class="leg-info">
+                <div class="leg-cities">London Gatwick → Dubai</div>
+                <div class="leg-airline">British Airways · BA 103</div>
+              </div>
+              <div class="leg-times">07:15 – 14:00</div>
+              <div class="leg-dur">5h 45m</div>
+            </div>
+            <div class="leg-item">
+              <div class="leg-info">
+                <div class="leg-cities">Dubai → New York Newark</div>
+                <div class="leg-airline">British Airways · BA 104</div>
+              </div>
+              <div class="leg-times">16:00 – 21:00</div>
+              <div class="leg-dur">8h 00m</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Card 3: Emirates · 1 stop ── -->
+      <div class="flight-card" id="c3">
+        <div class="card-main" onclick="toggle('c3')">
+
+          <div class="airline-col">
+            <div class="airline-badge" style="background:linear-gradient(135deg,#881337,#be123c)">EK</div>
+            <div class="airline-nm">Emirates</div>
+          </div>
+
+          <div class="route-tl">
+            <div class="tl-end">
+              <div class="tl-time">14:30</div>
+              <div class="tl-code">LHR</div>
+              <div class="tl-city">London</div>
+            </div>
+            <div class="tl-connector">
+              <div class="tl-track">
+                <div class="tl-stop-dot" style="left:50%"></div>
+                <span class="tl-plane" style="left:22%">✈</span>
+              </div>
+              <div class="tl-dur">16h 20m</div>
+              <span class="stop-pill">1 stop · DXB</span>
+            </div>
+            <div class="tl-end right">
+              <div class="tl-time">06:50+1</div>
+              <div class="tl-code">JFK</div>
+              <div class="tl-city">New York</div>
+            </div>
+          </div>
+
+          <div class="price-col">
+            <div>
+              <div class="price-num"><span class="price-cur">₹</span>52,100</div>
+              <div class="price-pp">per person</div>
+            </div>
+            <a href="#" class="book-btn" onclick="return false">Book Now →</a>
+          </div>
+
+          <div class="expand-col">
+            <div class="expand-chevron">▾</div>
+          </div>
+        </div>
+        <div class="card-details">
+          <div class="leg-block">
+            <div class="leg-hd out"><div class="leg-dot"></div> Outbound · 15 Jun 2026 · 1 stop</div>
+            <div class="leg-item">
+              <div class="leg-info">
+                <div class="leg-cities">London Heathrow → Dubai</div>
+                <div class="leg-airline">Emirates · EK 001</div>
+              </div>
+              <div class="leg-times">14:30 – 00:30+1</div>
+              <div class="leg-dur">7h 00m</div>
+            </div>
+            <div class="leg-item">
+              <div class="leg-info">
+                <div class="leg-cities">Dubai → New York JFK</div>
+                <div class="leg-airline">Emirates · EK 201</div>
+              </div>
+              <div class="leg-times">03:00 – 06:50+1</div>
+              <div class="leg-dur">13h 50m</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Card 4: Virgin Atlantic · Non-stop ── -->
+      <div class="flight-card" id="c4">
+        <div class="card-main" onclick="toggle('c4')">
+
+          <div class="airline-col">
+            <div class="airline-badge" style="background:linear-gradient(135deg,#6d1a75,#a21caf)">VS</div>
+            <div class="airline-nm">Virgin Atlantic</div>
+          </div>
+
+          <div class="route-tl">
+            <div class="tl-end">
+              <div class="tl-time">11:00</div>
+              <div class="tl-code">LHR</div>
+              <div class="tl-city">London</div>
+            </div>
+            <div class="tl-connector">
+              <div class="tl-track">
+                <span class="tl-plane">✈</span>
+              </div>
+              <div class="tl-dur">8h 20m</div>
+              <span class="stop-pill direct">Non-stop</span>
+            </div>
+            <div class="tl-end right">
+              <div class="tl-time">14:20</div>
+              <div class="tl-code">JFK</div>
+              <div class="tl-city">New York</div>
+            </div>
+          </div>
+
+          <div class="price-col">
+            <div>
+              <div class="price-num"><span class="price-cur">₹</span>48,750</div>
+              <div class="price-pp">per person</div>
+            </div>
+            <a href="#" class="book-btn" onclick="return false">Book Now →</a>
+          </div>
+
+          <div class="expand-col">
+            <div class="expand-chevron">▾</div>
+          </div>
+        </div>
+        <div class="card-details">
+          <div class="leg-block">
+            <div class="leg-hd out"><div class="leg-dot"></div> Outbound · 15 Jun 2026</div>
+            <div class="leg-item">
+              <div class="leg-info">
+                <div class="leg-cities">London Heathrow → New York JFK</div>
+                <div class="leg-airline">Virgin Atlantic · VS 003</div>
+              </div>
+              <div class="leg-times">11:00 – 14:20</div>
+              <div class="leg-dur">8h 20m</div>
+            </div>
+          </div>
+          <div class="leg-block">
+            <div class="leg-hd ret"><div class="leg-dot"></div> Return · 22 Jun 2026</div>
+            <div class="leg-item">
+              <div class="leg-info">
+                <div class="leg-cities">New York JFK → London Heathrow</div>
+                <div class="leg-airline">Virgin Atlantic · VS 004</div>
+              </div>
+              <div class="leg-times">18:00 – 06:10+1</div>
+              <div class="leg-dur">7h 10m</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- LOADING STATE -->
+  <div id="state-loading" style="display:none">
+    <div style="margin-bottom:26px">
+      <div class="sk" style="height:22px;width:170px;margin-bottom:9px"></div>
+      <div class="sk" style="height:13px;width:250px"></div>
+    </div>
+    <div class="skel-list">
+      <div class="skel-card">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="sk sk-circle" style="width:44px;height:44px"></div>
+          <div class="sk" style="height:13px;width:100px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="sk" style="height:26px;width:100%"></div>
+          <div class="sk" style="height:11px;width:55%"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px">
+          <div class="sk" style="height:26px;width:120px"></div>
+          <div class="sk" style="height:38px;width:118px;border-radius:8px"></div>
+        </div>
+      </div>
+      <div class="skel-card">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="sk sk-circle" style="width:44px;height:44px"></div>
+          <div class="sk" style="height:13px;width:120px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="sk" style="height:26px;width:100%"></div>
+          <div class="sk" style="height:11px;width:70%"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px">
+          <div class="sk" style="height:26px;width:120px"></div>
+          <div class="sk" style="height:38px;width:118px;border-radius:8px"></div>
+        </div>
+      </div>
+      <div class="skel-card">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="sk sk-circle" style="width:44px;height:44px"></div>
+          <div class="sk" style="height:13px;width:88px"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="sk" style="height:26px;width:100%"></div>
+          <div class="sk" style="height:11px;width:42%"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px">
+          <div class="sk" style="height:26px;width:120px"></div>
+          <div class="sk" style="height:38px;width:118px;border-radius:8px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div id="state-empty" style="display:none">
+    <div class="empty">
+      <svg class="empty-icon" width="88" height="88" viewBox="0 0 88 88" fill="none">
+        <circle cx="44" cy="44" r="42" stroke="#94a3b8" stroke-width="2"/>
+        <path d="M22 50 L44 20 L66 50" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="44" y1="20" x2="44" y2="62" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="33" y1="38" x2="22" y2="46" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+        <line x1="55" y1="38" x2="66" y2="46" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+        <line x1="28" y1="66" x2="60" y2="66" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div class="empty-title">No flights found</div>
+      <div class="empty-body">We couldn't find flights for these dates and routes. Try widening your search or adjusting your stops filter.</div>
+      <button class="empty-retry">Adjust search</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ── Trip type toggle ──
+  document.querySelectorAll('.trip-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.trip-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const nightsRow = document.getElementById('nightsRow');
+      nightsRow.classList.toggle('visible', btn.dataset.trip === 'return');
+    });
+  });
+
+  // ── Remove tag ──
+  function removeTag(e, el) {
+    e.stopPropagation();
+    el.closest('.tag').remove();
+  }
+
+  // ── Expand / collapse card ──
+  function toggle(id) {
+    document.getElementById(id).classList.toggle('open');
+  }
+
+  // ── Proto state switcher ──
+  function switchState(state, btn) {
+    document.querySelectorAll('.proto-btn').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    ['results','loading','empty'].forEach(s => {
+      document.getElementById('state-' + s).style.display = s === state ? 'block' : 'none';
+    });
+  }
+
+  // ── Sort tabs ──
+  document.querySelectorAll('.sort-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.closest('.sort-tabs').querySelectorAll('.sort-btn').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+    });
+  });
+
+  // ── Simulated search ──
+  function doSearch() {
+    const loadBtn = document.querySelectorAll('.proto-btn')[1];
+    switchState('loading', loadBtn);
+    setTimeout(() => switchState('results', document.querySelectorAll('.proto-btn')[0]), 2200);
+  }
+</script>
+
+</body>
+</html>

@@ -1,4 +1,7 @@
 #!/bin/bash
+# Superseded by deploy/release.sh and deploy/install.sh in the airfare-app repo (see its docs/deploy.md).
+# Kept for reference: it targets the old EC2 setup and does not work with the current images.
+echo "This script is superseded. Use deploy/release.sh in the airfare-app repo." >&2; exit 1
 set -e
 
 image_name="airfare-fe"
