@@ -28,7 +28,7 @@ function Schedule({ days, low, lowest, showRoute }) {
   );
 }
 
-/** Trial results page (?view=flights): one row for each flight out, with the days it is cheapest on. */
+/** The normal results page: one row for each flight out, with the days it is cheapest on. */
 export default function FlightFirst({ flights, lowest, showRoute }) {
   const [shown, setShown] = useState(PAGE);
   const schedules = groupBySchedule(flights);

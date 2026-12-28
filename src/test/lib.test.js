@@ -50,11 +50,10 @@ describe('search', () => {
     expect(back.search).toMatchObject({ nights: 5, trip: 'return', adults: 2, maxStops: 0, dateFrom: search.dateFrom, dateTo: search.dateTo });
     expect(fromQuery(toQuery({ ...search, trip: 'oneway' })).search.trip).toBe('oneway');
   });
-  it('keeps the trial page in the link', () => {
-    expect(readView(toQuery(search, 'flights'))).toBe('flights');
+  it('keeps the calendar page in the link', () => {
     expect(readView(toQuery(search, 'days'))).toBe('days');
-    expect(toQuery(search, 'days')).toBe(toQuery(search));
-    expect(readView('?view=nonsense')).toBe('days');
+    expect(toQuery(search, 'flights')).toBe(toQuery(search));
+    expect([readView(''), readView('?view=flights'), readView('?view=nonsense')]).toEqual(['flights', 'flights', 'flights']);
   });
   it('replaces dates that have passed and ignores nonsense', () => {
     const back = fromQuery('?from=BLR&to=GOI&depart=2020-01-01&until=2020-01-05&adults=99&stops=x&nights=-4');

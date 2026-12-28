@@ -238,7 +238,7 @@ main:focus { outline: none; }
 .day-list-price span { color: var(--ink-soft); font-size: 0.875rem; }
 .day-list > li > div { padding: 0 1rem 1rem; }
 
-/* Trial page: the days for one flight */
+/* The days for one flight */
 .is-first { border-top: 2px solid var(--ink); }
 .day-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 .day-chips button:not(.link) { min-height: 3.25rem; padding: 0.25rem 0.9rem; border-radius: 8px; text-align: left; line-height: 1.3; font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px var(--rule); }

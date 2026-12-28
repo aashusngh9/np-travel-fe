@@ -88,6 +88,8 @@ describe('choosing places', () => {
 });
 
 describe('searching', () => {
+  beforeEach(() => window.history.replaceState(null, '', '/?view=days'));
+
   it('asks for what is missing before calling the server', async () => {
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Search flights' }));
@@ -158,7 +160,7 @@ describe('searching', () => {
     expect(within(bookings()[0]).getByText('₹4,600')).toBeInTheDocument();
   });
   it('shows a week or less as days that open', async () => {
-    window.history.replaceState(null, '', `/?from=BLR&to=GOI,GOX&depart=${DAY}&until=${addDays(DAY, 1)}`);
+    window.history.replaceState(null, '', `/?from=BLR&to=GOI,GOX&depart=${DAY}&until=${addDays(DAY, 1)}&view=days`);
     render(<App />);
     expect(await screen.findByRole('list', { name: 'Days you could leave' })).toBeInTheDocument();
     const [first, second] = screen.getAllByRole('button', { name: /₹4,(000|500)/ });
@@ -168,8 +170,8 @@ describe('searching', () => {
     await user.click(second);
     expect(screen.queryByRole('link', { name: /Book on Kiwi/ })).not.toBeInTheDocument();
   });
-  it('lists flights first on the trial page', async () => {
-    window.history.replaceState(null, '', '/?view=flights');
+  it('lists flights first, each with its cheapest days', async () => {
+    window.history.replaceState(null, '', '/');
     server.calendar = () => {
       const again = on(1);
       again.routes[0].flight_number = 'QP 3';
@@ -177,7 +179,7 @@ describe('searching', () => {
     };
     await searchGoa();
     const days = await screen.findByRole('group', { name: 'Day you leave' });
-    expect(window.location.search).toContain('view=flights');
+    expect(window.location.search).not.toContain('view=');
     expect(bookings()).toHaveLength(1);
     await user.click(within(days).getByRole('button', { name: /₹4,500/ }));
     expect(within(days).getByRole('button', { name: /₹4,500/ })).toHaveFocus();

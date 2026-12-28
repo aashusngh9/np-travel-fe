@@ -11,9 +11,9 @@ A single page. `src/App.jsx` holds the search and its flights, `Results.jsx` the
 | `src/components/PlaceField.jsx` | Airport, city, state and country picker |
 | `src/components/DateField.jsx` | Range of days to leave on |
 | `src/components/Results.jsx` | The answer, and which layout to show. Uses `Filters` |
-| `src/components/FareCalendar.jsx` | Lowest fare for each day, for more than 7 days |
+| `src/components/FareCalendar.jsx` | Lowest fare for each day. Only on the calendar page, `?view=days` |
 | `src/components/DayFlights.jsx` | One day's flights: sorting and page size. Uses `FlightRow` |
-| `src/components/FlightFirst.jsx` | The trial page, `?view=flights` |
+| `src/components/FlightFirst.jsx` | The normal page for a range of days: flights with their cheapest days |
 | `src/lib/api.js` | Every API call, and the messages shown when one fails |
 | `src/lib/search.js` | Search rules, shareable links, filters, and merging results |
 | `src/lib/trips.js` | Grouping flights by day and by way out, trips worth comparing, days of the calendar |
@@ -24,12 +24,12 @@ A single page. `src/App.jsx` holds the search and its flights, `Results.jsx` the
 
 1. The form is checked by `validate`, then the search is written to the address bar.
 2. `/search/calendar` brings the lowest fare and a few flights for every day. A one-day search calls `/search` instead.
-3. The cheapest day opens, and `/search` for that day alone brings the rest of its flights. Opening another
+3. The normal page shows what step 2 found. On the calendar page (`&view=days`) the cheapest day opens, and `/search` for that day alone brings the rest of its flights. Opening another
    day does the same. Days already loaded are not asked for again.
 4. `poolFlights` puts everything in one list without duplicates. The heading, the fares by day and the
    flights are read from that pool after the same filters, so their prices always agree.
 
-The trial page stops after step 2. `readView` reads it from the address, and `toQuery` keeps it there.
+`readView` reads the page to show from the address, and `toQuery` keeps it there.
 
 Opening a shared link does the same, after `/places` turns its codes back into names.
 

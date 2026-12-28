@@ -32,8 +32,8 @@ export const toRequest = (search) => ({
 });
 
 // --- Shareable links ---
-/** Which results page to show. 'flights' is the trial page that lists flights first: add &view=flights to try it. */
-export const readView = (query) => (new URLSearchParams(query).get('view') === 'flights' ? 'flights' : 'days');
+/** Which results page to show. 'flights' is the normal one; add &view=days to the address for the calendar. */
+export const readView = (query) => (new URLSearchParams(query).get('view') === 'days' ? 'days' : 'flights');
 
 export function toQuery(search, view) {
   const r = toRequest(search);
@@ -41,7 +41,7 @@ export function toQuery(search, view) {
     from: r.origins.join('~'), to: r.destinations.join('~'), depart: r.dateFrom, until: r.dateTo,
     ...(r.nights && { nights: r.nights }), ...(r.adults > 1 && { adults: r.adults }),
     ...(r.maxStops < ANY_STOPS && { stops: r.maxStops }),
-    ...(view === 'flights' && { view }),
+    ...(view === 'days' && { view }),
   };
   return `?${Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%2C/g, ',')}`).join('&')}`;
 }

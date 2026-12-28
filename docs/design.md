@@ -4,8 +4,8 @@ How the website looks and speaks. What it must do is in `docs/product-spec.md` i
 
 ## Idea
 
-The page answers one question: which day is cheapest? The heading says it, and that day is the one yellow cell
-in the calendar. Then the traveller picks a day, and only then a flight.
+The page answers one question: which day is cheapest? The heading gives the fare, and that day is the one yellow
+button. The traveller picks a flight, then a day. The calendar page (`?view=days`) works the other way round.
 Everything around it stays quiet. When adding something, ask whether it helps answer that question.
 
 ## Colours
