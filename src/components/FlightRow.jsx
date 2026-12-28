@@ -1,15 +1,21 @@
 import { useId, useState } from 'react';
 import { daysBetween, weekdayDate } from '../lib/dates';
-import { duration, money, nightsLabel, stopsLabel } from '../lib/format';
+import { duration, money, nightsLabel, plural, stopsLabel } from '../lib/format';
+import { backDate, landDate, legsOf } from '../lib/trips';
 import Icon from './Icon';
 
-const via = (segments) => segments.slice(1).map((s) => s.cityFrom).join(', ');
+const describe = (segments, minutes) => [
+  stopsLabel(segments.length - 1) + (segments.length > 1 ? ` in ${segments.slice(1).map((s) => s.cityFrom).join(', ')}` : ''),
+  duration(minutes),
+  [...new Set(segments.map((s) => s.airline))].join(', '),
+].join(', ');
+
+const daysLater = (segments) => daysBetween(segments[0].local_departure_date, segments.at(-1).local_arrival_date);
 
 /** Return trips can leave from, or land at, another airport than the way out. Lists each difference. */
 function airportChanges(out, back) {
   if (!back.length) return [];
-  const [start, arrive] = [out[0], out[out.length - 1]];
-  const [leave, end] = [back[0], back[back.length - 1]];
+  const [start, arrive, leave, end] = [out[0], out.at(-1), back[0], back.at(-1)];
   return [
     leave.iataFrom !== arrive.iataTo
       && `Returns from ${leave.cityFrom} (${leave.iataFrom}), not ${arrive.cityTo} (${arrive.iataTo})`,
@@ -18,31 +24,20 @@ function airportChanges(out, back) {
   ].filter(Boolean);
 }
 
-function Leg({ segments, minutes }) {
-  const first = segments[0];
-  const last = segments[segments.length - 1];
-  const later = daysBetween(first.local_departure_date, last.local_arrival_date);
+function Leg({ way, segments, minutes }) {
+  const [first, last] = [segments[0], segments.at(-1)];
+  const later = daysLater(segments);
   return (
     <div className="leg">
-      <span className="leg-date">{weekdayDate(first.local_departure_date)}</span>
-      <span className="leg-end">
-        <strong>{first.local_departure}</strong>
-        <span title={first.cityFrom}>{first.iataFrom}</span>
-      </span>
-      <span className="leg-path">
-        <span>{duration(minutes)}</span>
-        <span className="leg-line" aria-hidden="true">
-          {segments.slice(1).map((s) => <i key={s.id} />)}
-        </span>
-        <span>{stopsLabel(segments.length - 1)}{segments.length > 1 && ` in ${via(segments)}`}</span>
-      </span>
-      <span className="leg-end">
-        <strong>
-          {last.local_arrival}
+      <p className="leg-date"><span>{way}</span><strong>{weekdayDate(first.local_departure_date)}</strong></p>
+      <div>
+        <p className="leg-times">
+          {first.local_departure} <span title={first.cityFrom}>{first.iataFrom}</span> to {last.local_arrival}
           {later > 0 && <sup title={`Arrives ${weekdayDate(last.local_arrival_date)}`}>+{later}</sup>}
-        </strong>
-        <span title={last.cityTo}>{last.iataTo}</span>
-      </span>
+          {' '}<span title={last.cityTo}>{last.iataTo}</span>
+        </p>
+        <p className="leg-info">{describe(segments, minutes)}</p>
+      </div>
     </div>
   );
 }
@@ -75,35 +70,61 @@ function Segments({ title, segments }) {
   );
 }
 
-export default function FlightRow({ flight, lowest }) {
-  const [open, setOpen] = useState(false);
+function OtherReturns({ id, flights, chosen, onChoose }) {
+  const base = Math.min(...flights.map((f) => f.price));
+  return (
+    <fieldset className="returns" id={id}>
+      <legend className="sr-only">Choose a flight back</legend>
+      {flights.map((f) => {
+        const { back } = legsOf(f);
+        const later = daysLater(back);
+        return (
+          <label key={f.id}>
+            <input type="radio" name={id} checked={f === chosen} onChange={() => onChoose(f)} />
+            <span>
+              <strong>
+                {weekdayDate(backDate(f))}, {back[0].local_departure} {back[0].iataFrom} to {back.at(-1).local_arrival}
+                {later > 0 && <sup>+{later}</sup>} {back.at(-1).iataTo}
+              </strong>
+              <span>{describe(back, f.return_duration_minutes)}</span>
+            </span>
+            <b>{f.price === base ? money(f.price) : `+${money(f.price - base)}`}</b>
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+/** A way out with the flights back that go with it. `flights` has the one to show first. */
+export default function FlightRow({ flights, lowest, showRoute, children }) {
+  const [open, setOpen] = useState(null); // 'details', 'returns' or null
+  const [chosenId, setChosenId] = useState(null);
   const id = useId();
-  const out = flight.routes.filter((r) => !r.isReturn);
-  const back = flight.routes.filter((r) => r.isReturn);
-  const recheck = flight.routes.some((r) => r.bags_recheck_required);
+  const flight = flights.find((f) => f.id === chosenId) || flights[0];
+  const { out, back } = legsOf(flight);
+  const others = back.length ? flights.length - 1 : 0;
+  const extra = others && [...flights].map((f) => f.price).sort((a, b) => a - b)[1] - Math.min(...flights.map((f) => f.price));
+  const toggle = (what) => setOpen(open === what ? null : what);
 
   return (
     <li className="flight">
       <div className="flight-main">
         <div className="flight-legs">
-          <p className="flight-title">
-            <strong>{flight.origin_city} to {flight.destination_city}</strong>
-            <span>{flight.airline.join(', ')}</span>
-          </p>
-          <Leg segments={out} minutes={flight.duration_minutes} />
-          {back.length > 0 && <Leg segments={back} minutes={flight.return_duration_minutes} />}
+          {showRoute && <p className="flight-title">{flight.origin_city} to {flight.destination_city}</p>}
+          <Leg way="Out" segments={out} minutes={flight.duration_minutes} />
+          {back.length > 0 && <Leg way="Back" segments={back} minutes={flight.return_duration_minutes} />}
+          {back.length > 0 && daysLater(out) > 0 && (
+            <p className="flight-late">
+              Lands on {weekdayDate(landDate(flight))}, so {nightsLabel(flight.nights)} {flight.nights === 1 ? 'ends' : 'end'} on {weekdayDate(backDate(flight))}.
+            </p>
+          )}
           {airportChanges(out, back).map((text) => (
             <p className="airport-change" key={text}><Icon name="swap" size={16} />{text}</p>
           ))}
-          <div className="flight-foot">
-            <button type="button" className="link" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-              {open ? 'Hide details' : 'Flight details'}
-            </button>
-            {recheck && <span className="recheck"><Icon name="bag" size={16} />Bags need re-checking at a stop</span>}
-          </div>
         </div>
         <div className="flight-price">
-          {lowest && <span className="lowest">Lowest fare</span>}
+          {flight.price === lowest && <span className="lowest">Lowest fare</span>}
           <strong>{money(flight.price)}</strong>
           <span>{flight.adults > 1 ? `${money(flight.price_per_adult)} per adult` : back.length ? 'return, 1 adult' : 'one way, 1 adult'}</span>
           {flight.link && (
@@ -113,8 +134,24 @@ export default function FlightRow({ flight, lowest }) {
           )}
         </div>
       </div>
-      {open && (
-        <div className="flight-details" id={id}>
+      {children}
+      <div className="flight-foot">
+        <button type="button" className="link" aria-expanded={open === 'details'} aria-controls={`${id}d`} onClick={() => toggle('details')}>
+          {open === 'details' ? 'Hide details' : 'Flight details'}
+        </button>
+        {others > 0 && (
+          <button type="button" className="link" aria-expanded={open === 'returns'} aria-controls={`${id}r`} onClick={() => toggle('returns')}>
+            {open === 'returns' ? 'Hide other flights back'
+              : `${plural(others, 'other flight')} back, ${extra ? `${others > 1 ? 'from ' : ''}${money(extra)} more` : others > 1 ? 'from the same fare' : 'same fare'}`}
+          </button>
+        )}
+        {flight.routes.some((r) => r.bags_recheck_required) && (
+          <span className="recheck"><Icon name="bag" size={16} />Bags need re-checking at a stop</span>
+        )}
+      </div>
+      {open === 'returns' && <OtherReturns id={`${id}r`} flights={flights} chosen={flight} onChoose={(f) => setChosenId(f.id)} />}
+      {open === 'details' && (
+        <div className="flight-details" id={`${id}d`}>
           <Segments title={`Out, ${duration(flight.duration_minutes)}`} segments={out} />
           {back.length > 0 && (
             <Segments title={`Back after ${nightsLabel(flight.nights)}, ${duration(flight.return_duration_minutes)}`} segments={back} />

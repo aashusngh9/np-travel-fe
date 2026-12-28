@@ -1,6 +1,10 @@
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 export const money = (n) => rupees.format(n);
 
+const digits = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+/** Fare without the ₹, for a calendar cell: 26,124, or 1.04L where the full number would not fit. */
+export const cellMoney = (n) => (n >= 100000 ? shortMoney(n).slice(1) : digits.format(n));
+
 /** Compact price for tight spots: ₹3,606 → 3.6k, ₹1,04,333 → 1.04L */
 export function shortMoney(n) {
   if (n >= 100000) return `₹${(n / 100000).toFixed(n >= 1000000 ? 1 : 2)}L`;

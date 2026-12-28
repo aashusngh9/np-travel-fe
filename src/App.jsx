@@ -3,65 +3,94 @@ import Results from './components/Results';
 import SearchForm from './components/SearchForm';
 import { cheapestByDay, resolvePlaces, searchFlights } from './lib/api';
 import { dateRange } from './lib/dates';
-import { nightsLabel, placeList } from './lib/format';
+import { nightsLabel, placeList, plural, stopsLabel } from './lib/format';
 import { readRecent, saveRecent } from './lib/recent';
-import { defaultSearch, fromQuery, poolFlights, toQuery, toRequest, validate } from './lib/search';
+import { ANY_STOPS, defaultSearch, fromQuery, poolFlights, readView, toQuery, toRequest, validate } from './lib/search';
 
 const HOME_TITLE = document.title;
+
+const describeSearch = (s) => [
+  `Leave ${dateRange(s.dateFrom, s.dateTo)}`,
+  s.trip === 'return' ? `stay ${nightsLabel(s.nights)}` : 'one way',
+  plural(s.adults, 'adult'),
+  s.maxStops < ANY_STOPS && (s.maxStops ? `up to ${stopsLabel(s.maxStops)}` : 'nonstop only'),
+].filter(Boolean).join(', ');
 
 export default function App() {
   const [search, setSearch] = useState(defaultSearch);
   const [run, setRun] = useState(null); // the search on screen, kept apart from edits in the form
+  const [editing, setEditing] = useState(false); // the form is open above results
+  const [view, setView] = useState(() => readView(window.location.search));
   const [recent, setRecent] = useState(readRecent);
-  const flightsAbort = useRef(null);
   const calendarAbort = useRef(null);
-  const resultsRef = useRef(null);
+  const dayAbort = useRef(null);
+  const topRef = useRef(null);
+  const mainRef = useRef(null);
   const runId = useRef(0);
 
-  const loadFlights = useCallback(async (target, day) => {
-    flightsAbort.current?.abort();
+  /** Every flight on one day. A one-day search is only this. */
+  const loadDay = useCallback(async (target, day) => {
+    dayAbort.current?.abort();
     const abort = new AbortController();
-    flightsAbort.current = abort;
-    setRun((r) => ({ ...r, day, status: 'loading', error: null }));
-    const body = toRequest(target);
-    if (day) Object.assign(body, { dateFrom: day, dateTo: day });
+    dayAbort.current = abort;
+    const oneDay = target.dateFrom === target.dateTo;
+    setRun((r) => {
+      // A day whose loading was just cancelled is loaded again when it is opened again.
+      const kept = Object.entries(r.days).filter(([, status]) => status !== 'loading');
+      return { ...r, days: { ...Object.fromEntries(kept), [day]: 'loading' }, dayError: null };
+    });
     try {
-      const flights = await searchFlights(body, abort.signal);
-      setRun((r) => ({ ...r, pool: poolFlights(r.pool, flights), status: 'done' }));
+      const flights = await searchFlights({ ...toRequest(target), dateFrom: day, dateTo: day }, abort.signal);
+      setRun((r) => ({ ...r, pool: poolFlights(r.pool, flights), status: 'done', days: { ...r.days, [day]: 'done' }, unchecked: r.unchecked.filter((d) => d !== day) }));
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      setRun((r) => ({
+        ...r, days: { ...r.days, [day]: 'failed' }, dayError: error.message, ...(oneDay && { status: 'failed', error: error.message }),
+      }));
+    }
+  }, []);
+
+  /** A few flights for every day in the range, enough for the fares by day and the filters. */
+  const loadCalendar = useCallback(async (target) => {
+    const abort = new AbortController();
+    calendarAbort.current = abort;
+    try {
+      const days = await cheapestByDay(toRequest(target), abort.signal);
+      setRun((r) => ({ ...r, pool: poolFlights(days.flatMap((d) => d.flights)), status: 'done', unchecked: days.filter((d) => !d.checked).map((d) => d.date) }));
     } catch (error) {
       if (error.name !== 'AbortError') setRun((r) => ({ ...r, status: 'failed', error: error.message }));
     }
   }, []);
 
-  const loadCalendar = useCallback(async (target) => {
+  const stop = useCallback(() => {
     calendarAbort.current?.abort();
-    if (target.dateFrom === target.dateTo) return;
-    const abort = new AbortController();
-    calendarAbort.current = abort;
-    try {
-      const days = await cheapestByDay(toRequest(target), abort.signal);
-      setRun((r) => ({ ...r, pool: poolFlights(r.pool, days.map((d) => d.flight)), calendar: 'done' }));
-    } catch (error) {
-      if (error.name !== 'AbortError') setRun((r) => ({ ...r, calendar: 'failed' }));
-    }
+    dayAbort.current?.abort();
   }, []);
 
   const start = useCallback((target, { push = true } = {}) => {
-    const query = toQuery(target);
+    const shownView = readView(window.location.search);
+    const query = toQuery(target, shownView);
     if (push && query !== window.location.search) window.history.pushState(null, '', query);
     document.title = `${placeList(target.origins)} to ${placeList(target.destinations)} | FareCompare`;
     saveRecent(target);
     setRecent(readRecent());
     setSearch(target);
+    setEditing(false);
+    setView(shownView);
+    stop();
     runId.current += 1;
-    setRun({
-      id: runId.current, search: target, pool: [], status: 'loading',
-      calendar: target.dateFrom === target.dateTo ? 'done' : 'loading',
+    setRun({ id: runId.current, search: target, pool: [], days: {}, unchecked: [], status: 'loading' });
+    if (target.dateFrom === target.dateTo) loadDay(target, target.dateFrom);
+    else loadCalendar(target);
+    requestAnimationFrame(() => {
+      topRef.current?.scrollIntoView?.({ block: 'start' });
+      // The form that had the focus is gone, so continue from the results.
+      if (document.activeElement === document.body) mainRef.current?.focus({ preventScroll: true });
     });
-    loadFlights(target, null);
-    loadCalendar(target);
-    requestAnimationFrame(() => resultsRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }));
-  }, [loadFlights, loadCalendar]);
+  }, [loadDay, loadCalendar, stop]);
+
+  const target = run?.search;
+  const showDay = useCallback((day) => loadDay(target, day), [loadDay, target]);
 
   // Open shared links, and follow the browser's back and forward buttons.
   useEffect(() => {
@@ -71,18 +100,19 @@ export default function App() {
       const mine = current;
       const link = fromQuery(window.location.search);
       if (!link) {
-        flightsAbort.current?.abort();
-        calendarAbort.current?.abort();
+        stop();
         document.title = HOME_TITLE;
+        setView(readView(window.location.search));
+        setEditing(false);
         setRun(null);
         return;
       }
       try {
         const [origins, destinations] = await Promise.all([resolvePlaces(link.originCodes), resolvePlaces(link.destinationCodes)]);
         if (mine !== current) return;
-        const target = { ...link.search, origins, destinations };
-        if (validate(target)) setSearch(target);
-        else start(target, { push: false });
+        const linked = { ...link.search, origins, destinations };
+        if (validate(linked)) setSearch(linked);
+        else start(linked, { push: false });
       } catch {
         // The form still works; the traveller can type the places again.
       }
@@ -90,22 +120,39 @@ export default function App() {
     open();
     window.addEventListener('popstate', open);
     return () => { current = -1; window.removeEventListener('popstate', open); };
-  }, [start]);
+  }, [start, stop]);
 
   return (
     <>
-      <header className="top">
+      <header className={`top${run && !editing ? ' is-compact' : ''}`} ref={topRef}>
         <div className="wrap">
           <a className="brand" href="/">
             <img src="/favicon.svg" alt="" width="28" height="28" />FareCompare
           </a>
-          <h1>Find the cheapest day to fly</h1>
-          <SearchForm search={search} onChange={setSearch} onSubmit={start} busy={run?.status === 'loading'} />
+          {run && !editing ? (
+            <div className="search-summary">
+              <div>
+                <h1>{placeList(target.origins)} to {placeList(target.destinations)}</h1>
+                <p>{describeSearch(target)}</p>
+              </div>
+              <button type="button" className="secondary" aria-label="Change search" onClick={() => setEditing(true)}>
+                Change<span className="not-phone">&nbsp;search</span>
+              </button>
+            </div>
+          ) : (
+            <>
+              <h1>{run ? 'Change your search' : 'Find the cheapest day to fly'}</h1>
+              <SearchForm search={search} onChange={setSearch} onSubmit={start} />
+              {run && (
+                <button type="button" className="link" onClick={() => { setSearch(target); setEditing(false); }}>Keep the search below</button>
+              )}
+            </>
+          )}
         </div>
       </header>
-      <main className="wrap" ref={resultsRef}>
+      <main className="wrap" ref={mainRef} tabIndex={-1}>
         {run ? (
-          <Results key={run.id} run={run} onSelectDay={(day) => loadFlights(run.search, day)}
+          <Results key={run.id} run={run} view={view} onShowDay={showDay}
             onRetry={() => start(run.search, { push: false })} />
         ) : (
           <div className="home">

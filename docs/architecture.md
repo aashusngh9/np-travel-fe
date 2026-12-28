@@ -1,6 +1,6 @@
 # Architecture
 
-A single page. `src/App.jsx` holds the search and its flights, `Results.jsx` the filters, sorting and page size. There is no router or state library.
+A single page. `src/App.jsx` holds the search and its flights, `Results.jsx` the filters and the chosen day. There is no router or state library.
 
 ## Files
 
@@ -10,21 +10,26 @@ A single page. `src/App.jsx` holds the search and its flights, `Results.jsx` the
 | `src/components/SearchForm.jsx` | The form. Uses `PlaceField`, `DateField` and `Stepper` |
 | `src/components/PlaceField.jsx` | Airport, city, state and country picker |
 | `src/components/DateField.jsx` | Range of days to leave on |
-| `src/components/FareStrip.jsx` | Lowest fare for each day |
-| `src/components/Results.jsx` | Sorting, filters and the list. Uses `Filters` and `FlightRow` |
+| `src/components/Results.jsx` | The answer, and which layout to show. Uses `Filters` |
+| `src/components/FareCalendar.jsx` | Lowest fare for each day, for more than 7 days |
+| `src/components/DayFlights.jsx` | One day's flights: sorting and page size. Uses `FlightRow` |
+| `src/components/FlightFirst.jsx` | The trial page, `?view=flights` |
 | `src/lib/api.js` | Every API call, and the messages shown when one fails |
 | `src/lib/search.js` | Search rules, shareable links, filters, and merging results |
+| `src/lib/trips.js` | Grouping flights by day and by way out, trips worth comparing, days of the calendar |
 | `src/lib/dates.js`, `format.js`, `recent.js` | Dates, prices and durations, recent searches (kept in the browser) |
 | `src/styles.css` | All styles; colours are at the top |
 
 ## How a search runs
 
 1. The form is checked by `validate`, then the search is written to the address bar.
-2. Two requests go out together: `/search` for the list, `/search/calendar` for the cheapest flight on
-   each day. A search for one day skips the second.
-3. `poolFlights` merges both into one list without duplicates. The fares by day and the list below are
-   read from that same pool, so their prices always agree.
-4. Pressing a day searches that day alone and adds the flights to the pool.
+2. `/search/calendar` brings the lowest fare and a few flights for every day. A one-day search calls `/search` instead.
+3. The cheapest day opens, and `/search` for that day alone brings the rest of its flights. Opening another
+   day does the same. Days already loaded are not asked for again.
+4. `poolFlights` puts everything in one list without duplicates. The heading, the fares by day and the
+   flights are read from that pool after the same filters, so their prices always agree.
+
+The trial page stops after step 2. `readView` reads it from the address, and `toQuery` keeps it there.
 
 Opening a shared link does the same, after `/places` turns its codes back into names.
 

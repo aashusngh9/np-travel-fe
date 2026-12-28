@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { addDays, dateRange } from '../lib/dates';
 import { nightsLabel, plural } from '../lib/format';
 import { ANY_STOPS, validate } from '../lib/search';
 import DateField from './DateField';
@@ -71,7 +70,7 @@ export default function SearchForm({ search, onChange, onSubmit, busy }) {
 
       <p className={`search-note${error ? ' is-error' : ''}`} role={error ? 'alert' : undefined}>
         {error ? error.message : isReturn
-          ? `Back ${dateRange(addDays(search.dateFrom, search.nights), addDays(search.dateTo, search.nights))}, after ${nightsLabel(search.nights)}.`
+          ? `Your ${nightsLabel(search.nights)} start on the day you land.`
           : 'Add several places to compare them in one search.'}
       </p>
     </form>

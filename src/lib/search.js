@@ -32,12 +32,16 @@ export const toRequest = (search) => ({
 });
 
 // --- Shareable links ---
-export function toQuery(search) {
+/** Which results page to show. 'flights' is the trial page that lists flights first: add &view=flights to try it. */
+export const readView = (query) => (new URLSearchParams(query).get('view') === 'flights' ? 'flights' : 'days');
+
+export function toQuery(search, view) {
   const r = toRequest(search);
   const params = {
     from: r.origins.join('~'), to: r.destinations.join('~'), depart: r.dateFrom, until: r.dateTo,
     ...(r.nights && { nights: r.nights }), ...(r.adults > 1 && { adults: r.adults }),
     ...(r.maxStops < ANY_STOPS && { stops: r.maxStops }),
+    ...(view === 'flights' && { view }),
   };
   return `?${Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%2C/g, ',')}`).join('&')}`;
 }
@@ -77,19 +81,16 @@ export const totalMinutes = (f) => f.duration_minutes + (f.return_duration_minut
 export const mostStops = (f) => Math.max(f.stops, f.return_stops || 0);
 
 export const TIMES = [
-  { id: 'early', label: 'Before 6 am', from: 0, to: 6 },
-  { id: 'morning', label: '6 am to noon', from: 6, to: 12 },
-  { id: 'afternoon', label: 'Noon to 6 pm', from: 12, to: 18 },
-  { id: 'evening', label: 'After 6 pm', from: 18, to: 24 },
+  { id: 'early', label: 'Before noon' },
+  { id: 'late', label: 'After noon' },
 ];
-export const timeSlot = (f) => TIMES.find((t) => Number(f.departure_time.slice(0, 2)) < t.to).id;
+export const timeSlot = (f) => (Number(f.departure_time.slice(0, 2)) < 12 ? 'early' : 'late');
 
 const signature = (f) => f.routes.map((r) => `${r.flight_number}@${r.local_departure_date}T${r.local_departure}`).join('|');
 
 /**
- * Every flight seen for a search, each listed once at its lowest price. The provider's list search
- * and its by-day search each miss some cheap flights, so the list and the fares by day both read
- * from this one pool and always agree.
+ * Every flight seen for a search, each listed once at its lowest price. Opening a day finds flights the
+ * search by day did not keep, so the lists and the fares by day all read from this one pool and always agree.
  */
 export function poolFlights(...lists) {
   const best = new Map();
@@ -100,18 +101,12 @@ export function poolFlights(...lists) {
   return [...best.values()];
 }
 
-export function lowestByDay(flights) {
-  const days = new Map();
-  flights.forEach((f) => { if (!(days.get(f.date) <= f.price)) days.set(f.date, f.price); });
-  return [...days].map(([date, price]) => ({ date, price })).sort((x, y) => x.date.localeCompare(y.date));
-}
-
-export const noFilters = { stops: null, airlines: [], times: [], destinations: [] };
+export const noFilters = { stops: null, airlines: [], time: null, destinations: [] };
 
 const passes = {
   stops: (f, stops) => stops === null || mostStops(f) <= stops,
   airlines: (f, names) => !names.length || f.airline.every((a) => names.includes(a)),
-  times: (f, ids) => !ids.length || ids.includes(timeSlot(f)),
+  time: (f, id) => id === null || timeSlot(f) === id,
   destinations: (f, codes) => !codes.length || codes.includes(f.destination_iata),
 };
 

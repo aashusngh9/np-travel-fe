@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
-import { addDays, today } from '../lib/dates';
+import { addDays, today, weekdayDate } from '../lib/dates';
 
 const airport = (iata, city, name) => ({ type: 'airport', iata, city, name, region: 'Goa', country: 'India', airports: [] });
 const GOI = airport('GOI', 'Goa', 'Dabolim');
@@ -22,12 +22,19 @@ const flight = (id, price, over = {}) => ({
   return_duration_minutes: null, nights: null, link: 'https://www.kiwi.com/x', routes: [segment({ id, flight_number: id })], ...over,
 });
 
+const on = (days) => {
+  const date = addDays(DAY, days);
+  return { date, routes: [segment({ id: `d${days}`, flight_number: `d${days}`, local_departure_date: date, local_arrival_date: date })] };
+};
+const day = (price, ...flights) => ({ date: flights[0].date, price, checked: true, flights });
+const bookings = () => screen.getAllByRole('link', { name: /Book on Kiwi/ }).map((a) => a.closest('li'));
+
 let server;
 beforeEach(() => {
   server = {
     places: { goa: [GOA, GOI, GOX], ben: [BLR] },
     search: () => [flight('6E 1', 5000), flight('AI 2', 6000, { airline: ['Air India'] })],
-    calendar: () => [{ date: DAY, price: 4000, flight: flight('QP 3', 4000) }],
+    calendar: () => [day(4000, flight('QP 3', 4000)), day(4500, flight('6E 9', 4500, on(1)))],
     bodies: [],
   };
   global.fetch = vi.fn(async (url, options) => {
@@ -87,11 +94,14 @@ describe('searching', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Add where you are flying from');
     expect(server.bodies).toHaveLength(0);
   });
-  it('lists flights, including the cheapest one only the calendar found', async () => {
+  it('answers with the cheapest day and opens its flights', async () => {
     await searchGoa();
-    expect(await screen.findByText('3 flights')).toBeInTheDocument();
-    expect(server.bodies[0][1]).toMatchObject({ origins: ['BLR'], destinations: ['GOI,GOX'], nights: 5 });
-    const rows = screen.getAllByRole('link', { name: /Book on Kiwi/ }).map((a) => a.closest('li'));
+    expect(await screen.findByRole('heading', { name: '₹4,000 is the lowest fare' })).toBeInTheDocument();
+    expect(server.bodies[0]).toMatchObject(['/api/search/calendar', { origins: ['BLR'], destinations: ['GOI,GOX'], nights: 5 }]);
+    expect(await screen.findByText('3 ways out')).toBeInTheDocument();
+    expect(server.bodies.at(-1)).toMatchObject(['/api/search', { dateFrom: DAY, dateTo: DAY }]);
+    expect(server.bodies).toHaveLength(2);
+    const rows = bookings();
     expect(within(rows[0]).getByText('₹4,000')).toBeInTheDocument();
     expect(within(rows[0]).getByText('Lowest fare')).toBeInTheDocument();
   });
@@ -101,7 +111,7 @@ describe('searching', () => {
     server.search = () => [
       trip('same', 5000), trip('mopa', 6000, { cityFrom: 'Mopa', iataFrom: 'GOX' }), trip('hosur', 7000, { cityTo: 'Hosur', iataTo: 'HOS' }),
     ];
-    server.calendar = () => [];
+    server.calendar = () => [day(8000, trip('dear', 8000))];
     await searchGoa();
     expect(await screen.findByText('Returns from Mopa (GOX), not Goa (GOI)')).toBeInTheDocument();
     expect(screen.getByText('Lands back at Hosur (HOS), not Bengaluru (BLR)')).toBeInTheDocument();
@@ -109,23 +119,101 @@ describe('searching', () => {
   });
   it('shows one day when a day is pressed', async () => {
     await searchGoa();
-    await user.click(await screen.findByRole('button', { name: /from ₹4,000/ }));
-    await waitFor(() => expect(server.bodies.at(-1)[1]).toMatchObject({ dateFrom: DAY, dateTo: DAY }));
-    expect(await screen.findByRole('button', { name: 'Show all days' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: /from ₹4,500/ }));
+    const other = addDays(DAY, 1);
+    server.search = () => [flight('6E 9', 4500, on(1))];
+    expect(await screen.findByRole('heading', { name: `Leaving ${weekdayDate(other)}` })).toBeInTheDocument();
+    await waitFor(() => expect(server.bodies.at(-1)[1]).toMatchObject({ dateFrom: other, dateTo: other }));
+    expect(await screen.findByText('1 way out')).toBeInTheDocument();
+    expect(bookings()).toHaveLength(1);
+  });
+  it('changes the fares by day when a filter is chosen', async () => {
+    const oneStop = { stops: 1 };
+    server.calendar = () => [day(4000, flight('QP 3', 4000, oneStop)), day(4500, flight('6E 9', 4500, on(1)))];
+    server.search = () => [];
+    await searchGoa();
+    await user.click(await screen.findByRole('radio', { name: 'Nonstop' }));
+    expect(screen.getByRole('heading', { name: '₹4,500 is the lowest nonstop fare' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /from ₹4,000/ })).not.toBeInTheDocument();
+  });
+  it('says which fares by day may be lower until the day is opened', async () => {
+    server.calendar = () => [day(4000, flight('QP 3', 4000)), { ...day(4500, flight('6E 9', 4500, on(1))), checked: false }];
+    await searchGoa();
+    expect(await screen.findByText(/1 day may have a lower fare/)).toBeInTheDocument();
+    await screen.findByText('3 ways out');
+    server.search = () => [flight('6E 9', 3000, on(1))];
+    await user.click(screen.getByRole('button', { name: /from ₹4,500/ }));
+    expect(await screen.findByRole('heading', { name: '₹3,000 is the lowest fare' })).toBeInTheDocument();
+    expect(screen.queryByText(/may have a lower fare/)).not.toBeInTheDocument();
+  });
+  it('folds other flights back under the way out', async () => {
+    const back = (n, time) => segment({ id: n, flight_number: n, isReturn: 1, cityFrom: 'Goa', iataFrom: 'GOI', cityTo: 'Bengaluru', iataTo: 'BLR', local_departure: time, local_departure_date: addDays(DAY, 5), local_arrival_date: addDays(DAY, 5) });
+    const trip = (id, price, time) => flight(id, price, { nights: 5, return_stops: 0, return_duration_minutes: 75, routes: [segment(), back(id, time)] });
+    server.calendar = () => [day(4000, trip('b1', 4000, '08:00'))];
+    server.search = () => [trip('b1', 4000, '08:00'), trip('b2', 4600, '19:00')];
+    await searchGoa();
+    await user.click(await screen.findByRole('button', { name: '1 other flight back, ₹600 more' }));
+    expect(bookings()).toHaveLength(1);
+    await user.click(screen.getByRole('radio', { name: /19:00 GOI/ }));
+    expect(within(bookings()[0]).getByText('₹4,600')).toBeInTheDocument();
+  });
+  it('shows a week or less as days that open', async () => {
+    window.history.replaceState(null, '', `/?from=BLR&to=GOI,GOX&depart=${DAY}&until=${addDays(DAY, 1)}`);
+    render(<App />);
+    expect(await screen.findByRole('list', { name: 'Days you could leave' })).toBeInTheDocument();
+    const [first, second] = screen.getAllByRole('button', { name: /₹4,(000|500)/ });
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+    await user.click(second);
+    expect(second).toHaveAttribute('aria-expanded', 'true');
+    await user.click(second);
+    expect(screen.queryByRole('link', { name: /Book on Kiwi/ })).not.toBeInTheDocument();
+  });
+  it('lists flights first on the trial page', async () => {
+    window.history.replaceState(null, '', '/?view=flights');
+    server.calendar = () => {
+      const again = on(1);
+      again.routes[0].flight_number = 'QP 3';
+      return [day(4000, flight('QP 3', 4000)), day(4500, flight('late', 4500, again))];
+    };
+    await searchGoa();
+    const days = await screen.findByRole('group', { name: 'Day you leave' });
+    expect(window.location.search).toContain('view=flights');
+    expect(bookings()).toHaveLength(1);
+    await user.click(within(days).getByRole('button', { name: /₹4,500/ }));
+    expect(within(days).getByRole('button', { name: /₹4,500/ })).toHaveFocus();
+    expect(within(bookings()[0]).getByText(weekdayDate(addDays(DAY, 1)), { selector: '.leg *' })).toBeInTheDocument();
+    expect(server.bodies).toHaveLength(1);
   });
   it('tells a failure apart from no flights', async () => {
-    server.search = () => 502;
+    server.calendar = () => 502;
     await searchGoa();
     expect(await screen.findByText('The search did not finish')).toBeInTheDocument();
-    server.search = () => [];
     server.calendar = () => [];
     await user.click(screen.getByRole('button', { name: 'Search again' }));
     expect(await screen.findByText(/No flights found/)).toBeInTheDocument();
   });
+  it('keeps the flights it has when one day does not load', async () => {
+    server.search = () => 502;
+    await searchGoa();
+    expect(await screen.findByText(/Some flights on this day could not be loaded/)).toBeInTheDocument();
+    expect(bookings()).toHaveLength(1);
+    server.search = () => [flight('6E 1', 5000)];
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('2 ways out')).toBeInTheDocument();
+  });
+  it('opens the form again without losing the results', async () => {
+    await searchGoa();
+    await screen.findByRole('heading', { name: '₹4,000 is the lowest fare' });
+    expect(screen.queryByRole('button', { name: 'Search flights' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Change search' }));
+    expect(screen.getByRole('button', { name: 'Search flights' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Keep the search below' }));
+    expect(screen.getByRole('heading', { name: 'Bengaluru to Goa' })).toBeInTheDocument();
+  });
   it('opens a shared link and searches', async () => {
     window.history.replaceState(null, '', `/?from=BLR&to=GOI,GOX&depart=${DAY}&until=${DAY}`);
     render(<App />);
-    expect(await screen.findByText('2 flights')).toBeInTheDocument();
+    expect(await screen.findByText('2 ways out')).toBeInTheDocument();
     expect(server.bodies).toHaveLength(server.bodies.filter(([path]) => path === '/api/search').length);
   });
 });
