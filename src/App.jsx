@@ -50,15 +50,29 @@ export default function App() {
     }
   }, []);
 
-  /** A few flights for every day in the range, enough for the fares by day and the filters. */
+  /**
+   * A few flights for every day in the range, enough for the fares by day and the filters. A long range shows
+   * rough fares first, then changes once its best days are checked.
+   */
   const loadCalendar = useCallback(async (target) => {
     const abort = new AbortController();
     calendarAbort.current = abort;
+    // Flights already on screen stay, so nothing disappears while it is being read.
+    const show = (days, refining) => setRun((r) => ({
+      ...r, pool: poolFlights(r.pool, days.flatMap((d) => d.flights)), status: 'done', refining,
+      unchecked: days.filter((d) => !d.checked).map((d) => d.date),
+    }));
+    let rough = [];
     try {
-      const days = await cheapestByDay(toRequest(target), abort.signal);
-      setRun((r) => ({ ...r, pool: poolFlights(days.flatMap((d) => d.flights)), status: 'done', unchecked: days.filter((d) => !d.checked).map((d) => d.date) }));
+      const first = await cheapestByDay(toRequest(target), abort.signal, true);
+      if (first.some((d) => d.checked)) return show(first, false);
+      rough = first;
+      if (rough.length) show(rough, true);
+      show(await cheapestByDay(toRequest(target), abort.signal), false);
     } catch (error) {
-      if (error.name !== 'AbortError') setRun((r) => ({ ...r, status: 'failed', error: error.message }));
+      if (error.name === 'AbortError') return;
+      if (rough.length) setRun((r) => ({ ...r, refining: false })); // the rough fares stay, marked as unchecked
+      else setRun((r) => ({ ...r, status: 'failed', error: error.message }));
     }
   }, []);
 
@@ -79,7 +93,7 @@ export default function App() {
     setView(shownView);
     stop();
     runId.current += 1;
-    setRun({ id: runId.current, search: target, pool: [], days: {}, unchecked: [], status: 'loading' });
+    setRun({ id: runId.current, search: target, pool: [], days: {}, unchecked: [], refining: false, status: 'loading' });
     if (target.dateFrom === target.dateTo) loadDay(target, target.dateFrom);
     else loadCalendar(target);
     requestAnimationFrame(() => {

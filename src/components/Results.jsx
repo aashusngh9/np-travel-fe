@@ -10,13 +10,14 @@ import FlightFirst from './FlightFirst';
 import Icon from './Icon';
 
 /** Some fares by day come from a quicker, rougher search. Opening a day checks it. */
-const UncheckedNote = ({ count, canOpen }) => count > 0 && (
-  <p className="unchecked">
-    {plural(count, 'day')} may have a lower fare than shown. {canOpen ? 'Open a day to check it.' : 'Search fewer days to check them all.'}
+const UncheckedNote = ({ count, canOpen, refining }) => (refining || count > 0) && (
+  <p className="unchecked" role="status">
+    {refining ? 'Checking the most promising days. Fares may still change.'
+      : `${plural(count, 'day')} may have a lower fare than shown. ${canOpen ? 'Open a day to check it.' : 'Search fewer days to check them all.'}`}
   </p>
 );
 
-function Answer({ best, ties, filters, showRoute, view, oneDay }) {
+function Answer({ best, ties, filters, showRoute, view, oneDay, refining }) {
   const kind = JSON.stringify(filters) === JSON.stringify(noFilters) ? 'lowest fare'
     : JSON.stringify({ ...filters, stops: null }) === JSON.stringify(noFilters) && filters.stops === 0 ? 'lowest nonstop fare'
       : 'lowest fare with your filters';
@@ -24,7 +25,7 @@ function Answer({ best, ties, filters, showRoute, view, oneDay }) {
   const others = ties > 1 && !oneDay ? `, or choose ${ties === 2 ? 'another day' : `one of ${ties - 1} other days`} at this fare` : '';
   return (
     <div className="answer">
-      <h2>{money(best.price)} is the {kind}</h2>
+      <h2>{money(best.price)} is the {kind}{refining && ' so far'}</h2>
       <p>
         {showRoute && `${best.origin_city} to ${best.destination_city}. `}
         {view === 'flights' ? 'Pick a flight, then the day you leave'
@@ -74,7 +75,7 @@ function DayButton({ flight, icon, onSelect }) {
  * it, after the same filters, so their prices always agree.
  */
 export default function Results({ run, view, onShowDay, onRetry }) {
-  const { search, pool, status, error, days, dayError, unchecked } = run;
+  const { search, pool, status, error, days, dayError, unchecked, refining } = run;
   const oneDay = search.dateFrom === search.dateTo;
   const short = !oneDay && isShort(search);
   const [filters, setFilters] = useState(noFilters);
@@ -89,7 +90,7 @@ export default function Results({ run, view, onShowDay, onRetry }) {
   const showRoute = new Set(pool.map((f) => `${f.origin_city}>${f.destination_city}`)).size > 1;
 
   // Wait a moment, so stepping through the days quickly does not start a search for each one.
-  const needed = view === 'days' && status === 'done' && day && !days[day] ? day : null;
+  const needed = view === 'days' && status === 'done' && !refining && day && !days[day] ? day : null;
   useEffect(() => {
     if (!needed) return undefined;
     const timer = setTimeout(() => onShowDay(needed), 250);
@@ -131,7 +132,7 @@ export default function Results({ run, view, onShowDay, onRetry }) {
   }
 
   const canOpen = view === 'days';
-  const note = !oneDay && <UncheckedNote count={unchecked.length} canOpen={canOpen} />;
+  const note = !oneDay && <UncheckedNote count={unchecked.length} canOpen={canOpen} refining={refining} />;
   const changeFilters = (next) => { setFilters(next); setPicked(undefined); };
   const filterBar = <Filters flights={pool} filters={filters} onChange={changeFilters} />;
   if (!best) {
@@ -148,7 +149,7 @@ export default function Results({ run, view, onShowDay, onRetry }) {
       status={days[day] || 'loading'} error={dayError} onRetry={() => onShowDay(day)} />
   );
   const ties = [...fares.values()].filter((f) => f.price === best.price).length;
-  const answer = <Answer best={best} ties={ties} filters={filters} showRoute={showRoute} view={oneDay ? 'days' : view} oneDay={oneDay} />;
+  const answer = <Answer best={best} ties={ties} filters={filters} showRoute={showRoute} view={oneDay ? 'days' : view} oneDay={oneDay} refining={refining} />;
 
   if (oneDay || view === 'flights') {
     return (

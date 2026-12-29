@@ -45,7 +45,7 @@ beforeEach(() => {
       return reply(searchParams.get('codes').split('|').map((c) => [GOA, GOI, GOX, BLR].find((p) => p.iata === c)).filter(Boolean));
     }
     server.bodies.push([pathname, JSON.parse(options.body)]);
-    const result = pathname === '/api/search' ? server.search() : server.calendar();
+    const result = await (pathname === '/api/search' ? server.search() : server.calendar(JSON.parse(options.body)));
     return typeof result === 'number' ? reply({ detail: 'x' }, result) : reply(result);
   });
 });
@@ -185,6 +185,54 @@ describe('searching', () => {
     expect(within(days).getByRole('button', { name: /₹4,500/ })).toHaveFocus();
     expect(within(bookings()[0]).getByText(weekdayDate(addDays(DAY, 1)), { selector: '.leg *' })).toBeInTheDocument();
     expect(server.bodies).toHaveLength(1);
+  });
+  describe('a long range', () => {
+    const rough = (...days) => days.map((d) => ({ ...d, checked: false }));
+    const sameFlight = (days, price) => {
+      const other = on(days);
+      other.routes[0].flight_number = 'QP 3';
+      return flight(`x${days}`, price, other);
+    };
+    let finish;
+    beforeEach(() => {
+      window.history.replaceState(null, '', '/');
+      const checked = new Promise((resolve) => { finish = resolve; });
+      server.calendar = ({ quick }) => (quick ? rough(day(4000, flight('QP 3', 4000)), day(4500, sameFlight(1, 4500))) : checked);
+    });
+
+    it('shows rough fares first, then the checked ones', async () => {
+      await searchGoa();
+      expect(await screen.findByRole('heading', { name: '₹4,000 is the lowest fare so far' })).toBeInTheDocument();
+      expect(screen.getByText(/Checking the most promising days/)).toBeInTheDocument();
+      finish([day(3500, sameFlight(1, 3500))]);
+      expect(await screen.findByRole('heading', { name: '₹3,500 is the lowest fare' })).toBeInTheDocument();
+      expect(screen.queryByText(/Checking the most promising days/)).not.toBeInTheDocument();
+      expect(within(bookings()[0]).getByText(weekdayDate(addDays(DAY, 1)), { selector: '.leg *' })).toBeInTheDocument();
+      expect(server.bodies.map(([, body]) => body.quick)).toEqual([true, false]);
+    });
+    it('keeps the day that was pressed when fares change', async () => {
+      await searchGoa();
+      await user.click(await screen.findByRole('button', { name: /₹4,500/ }));
+      finish([day(3000, sameFlight(2, 3000))]);
+      expect(await screen.findByRole('heading', { name: '₹3,000 is the lowest fare' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /₹4,500/ })).toHaveAttribute('aria-pressed', 'true');
+    });
+    it('keeps the rough fares when checking them fails', async () => {
+      await searchGoa();
+      await screen.findByRole('heading', { name: '₹4,000 is the lowest fare so far' });
+      finish(502);
+      expect(await screen.findByText(/2 days may have a lower fare/)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: '₹4,000 is the lowest fare' })).toBeInTheDocument();
+    });
+    it('opens the cheapest day of the calendar only once fares are checked', async () => {
+      window.history.replaceState(null, '', '/?view=days');
+      await searchGoa();
+      await screen.findByRole('heading', { name: '₹4,000 is the lowest fare so far' });
+      await new Promise((resolve) => { setTimeout(resolve, 400); });
+      expect(server.bodies.filter(([path]) => path === '/api/search')).toHaveLength(0);
+      finish([day(3500, sameFlight(1, 3500))]);
+      await waitFor(() => expect(server.bodies.at(-1)).toMatchObject(['/api/search', { dateFrom: addDays(DAY, 1) }]));
+    });
   });
   it('tells a failure apart from no flights', async () => {
     server.calendar = () => 502;

@@ -23,9 +23,12 @@ A single page. `src/App.jsx` holds the search and its flights, `Results.jsx` the
 ## How a search runs
 
 1. The form is checked by `validate`, then the search is written to the address bar.
-2. `/search/calendar` brings the lowest fare and a few flights for every day. A one-day search calls `/search` instead.
-3. The normal page shows what step 2 found. On the calendar page (`&view=days`) the cheapest day opens, and `/search` for that day alone brings the rest of its flights. Opening another
-   day does the same. Days already loaded are not asked for again.
+2. `/search/calendar` brings the lowest fare and a few flights for every day. It is asked with `quick` first. When no
+   day in the reply was checked, those rough fares are shown (`run.refining`) and it is asked again without `quick`.
+   A one-day search calls `/search` instead.
+3. The normal page shows what step 2 found. On the calendar page (`&view=days`) the cheapest day opens once
+   fares are checked, and `/search` for that day alone brings the rest of its flights. Opening another day does the
+   same. Days already loaded are not asked for again.
 4. `poolFlights` puts everything in one list without duplicates. The heading, the fares by day and the
    flights are read from that pool after the same filters, so their prices always agree.
 

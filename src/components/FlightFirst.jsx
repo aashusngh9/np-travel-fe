@@ -9,7 +9,7 @@ const PAGE = 10;
 const DAYS = 5;
 
 function Schedule({ days, low, lowest, showRoute }) {
-  const [date, setDate] = useState(days[0].date);
+  const [date, setDate] = useState(null); // null until a day is pressed, so a cheaper day found later is shown
   const [all, setAll] = useState(false);
   const flight = days.find((f) => f.date === date) || days[0];
   return (

@@ -38,4 +38,5 @@ export const resolvePlaces = (codes) => request(`/places?codes=${encodeURICompon
 
 export const searchFlights = (body, signal) => post('/search', { ...body, limit: 50 }, signal);
 
-export const cheapestByDay = (body, signal) => post('/search/calendar', body, signal);
+/** With `quick`, a long range comes back sooner with rough fares, none of them checked. Ask again without it for the rest. */
+export const cheapestByDay = (body, signal, quick = false) => post('/search/calendar', { ...body, quick }, signal);
